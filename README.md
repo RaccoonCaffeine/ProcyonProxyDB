@@ -83,4 +83,6 @@ ARCJET_KEY=...
 
 ## Licencia
 
-MIT License
+**Todos los derechos reservados.**
+
+Este proyecto es de desarrollo privado y propiedad de RaccoonCaffeine. No esta permitida su distribucion, modificacion o uso sin autorizacion explicita.

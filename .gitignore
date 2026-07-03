@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+.next/
+.out/
+dist/
+
+# Environment
+.env
+.env.*
+
+# Prisma
+.prisma/
+*.db
+*.sqlite
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Vercel
+.vercel/
+
+# TypeScript
+*.tsbuildinfo

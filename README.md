@@ -1,7 +1,7 @@
 # Procyon Proxy DB
 
 <p align="center">
-  <img src="https://procyondev.cl/assets/logo_light.svg" alt="Logo Procyon" width="120" height="120" />
+  <img src="assets/Procyon%20Black.svg" alt="Logo Procyon" width="120" height="120" />
 </p>
 
 <h3 align="center">API Backend Compartida del Ecosistema Procyon</h3>
@@ -75,9 +75,9 @@ ARCJET_KEY=...
 
 ## Proyectos Relacionados
 
-- [ProcyonAstroBoiler](https://github.com/RaccoonCaffeine/procyon-astro-boilerplate) - Frontend landing
-- [ProcyonWeb](https://github.com/RaccoonCaffeine/procyon-web) - Landing oficial
-- [ProcyonEcommerce](https://github.com/RaccoonCaffeine/procyon-ecommerce) - Tienda oficial
+- [ProcyonAstroBoiler](https://github.com/RaccoonCaffeine/ProcyonAstroBoiler) - Frontend landing
+- [ProcyonWeb](https://github.com/RaccoonCaffeine/ProcyonWeb) - Landing oficial
+- [ProcyonEcommerce](https://github.com/RaccoonCaffeine/ProcyonEcommerce) - Tienda oficial
 
 ---
 

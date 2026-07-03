@@ -1,85 +1,86 @@
-# 🛠️ Procyon Proxy DB
+# Procyon Proxy DB
 
 <p align="center">
-  <img src="https://procyondev.cl/assets/logo_light.svg" alt="Procyon Logo" width="120" height="120" />
+  <img src="https://procyondev.cl/assets/logo_light.svg" alt="Logo Procyon" width="120" height="120" />
 </p>
 
-<h3 align="center">Shared Backend API for Procyon Ecosystem</h3>
+<h3 align="center">API Backend Compartida del Ecosistema Procyon</h3>
 
 ---
 
-## 🎯 Overview
+## Descripcion
 
-Procyon Proxy DB is the **universal backend API** serving all Procyon projects:
+Procyon Proxy DB es la **API backend universal** que sirve a todos los proyectos Procyon:
+
 - **ProcyonWeb** - Landing pages
-- **ProcyonEcommerce** - Storefront
-- **ProcyonEcommerceBoiler** - Ecommerce template
-- **ProcyonWebDashboard** - Admin panel
+- **ProcyonEcommerce** - Tienda oficial
+- **ProcyonEcommerceBoiler** - Template ecommerce
+- **ProcyonWebDashboard** - Panel de administracion
 
-Built with **Hono + Drizzle ORM + Neon Serverless** for type-safe database operations.
-
----
-
-## 📦 Stack
-
-| Technology | Version | Purpose |
-|:-----------|:--------|:--------|
-| Hono | ^4.0.0 | Lightweight proxy framework |
-| Drizzle ORM | ^0.32.0 | Type-safe database ORM |
-| Neon | ^latest | Serverless PostgreSQL |
-| Mercado Pago SDK | ^2.0.0 | Payment processing |
-| Arcjet | ^latest | Security layer |
-| Resend | ^latest | Email delivery |
-| Upstash Redis | ^latest | Caching & rate limiting |
-| tRPC | ^latest | Type-safe APIs |
-| Better Auth | ^latest | Authentication |
+Construido con **Hono + Drizzle ORM + Neon Serverless** para operaciones de base de datos tipadas.
 
 ---
 
-## 🚀 Endpoints
+## Stack Tecnologico
 
-| Path | Method | Purpose |
-|:-----|:-------|:--------|
-| `/api/payments/create` | POST | Create MP preference |
-| `/api/payments/webhook` | POST | MP webhook handler |
-| `/api/orders` | POST | Create order |
-| `/api/emails/send` | POST | Send transactional email |
-| `/api/clients` | GET | Get client credentials |
-| `/api/domains/verify` | POST | Verify custom domain |
+| Tecnologia | Version | Proposito |
+|:-----------|:--------|:----------|
+| Hono | ^4.0.0 | Framework proxy ligero |
+| Drizzle ORM | ^0.32.0 | ORM de base de datos tipado |
+| Neon | latest | PostgreSQL serverless |
+| Mercado Pago SDK | ^2.0.0 | Procesamiento de pagos |
+| Arcjet | latest | Capa de seguridad |
+| Resend | latest | Envio de correos |
+| Upstash Redis | latest | Cache y rate limiting |
+| tRPC | latest | APIs type-safe |
+| Better Auth | latest | Autenticacion |
 
 ---
 
-## 📋 Environment Variables
+## Endpoints
+
+| Ruta | Metodo | Proposito |
+|:-----|:-------|:----------|
+| `/api/payments/create` | POST | Crear preferencia MP |
+| `/api/payments/webhook` | POST | Webhook Mercado Pago |
+| `/api/orders` | POST | Crear orden |
+| `/api/emails/send` | POST | Enviar correo transaccional |
+| `/api/clients` | GET | Obtener credenciales de cliente |
+| `/api/domains/verify` | POST | Verificar dominio personalizado |
+
+---
+
+## Variables de Entorno
 
 ```bash
-# Database
+# Base de datos
 DATABASE_URL=postgresql://...
 
 # Mercado Pago
 MP_ACCESS_TOKEN=...
 MP_WEBHOOK_SECRET=...
 
-# Email (Resend)
+# Correo (Resend)
 RESEND_API_KEY=...
 
 # Redis
 UPSTASH_REDIS_REST_URL=...
 UPSTASH_REDIS_REST_TOKEN=...
 
-# Security (Arcjet)
+# Seguridad (Arcjet)
 ARCJET_KEY=...
 ```
 
 ---
 
-## 🔗 Related Projects
+## Proyectos Relacionados
 
-- [ProcyonAstroBoiler](https://github.com/RaccoonCaffeine/procyon-astro-boilerplate) - Frontend
-- [ProcyonWeb](https://github.com/RaccoonCaffeine/procyon-web) - Landing
-- [ProcyonEcommerce](https://github.com/RaccoonCaffeine/procyon-ecommerce) - Store
+- [ProcyonAstroBoiler](https://github.com/RaccoonCaffeine/procyon-astro-boilerplate) - Frontend landing
+- [ProcyonWeb](https://github.com/RaccoonCaffeine/procyon-web) - Landing oficial
+- [ProcyonEcommerce](https://github.com/RaccoonCaffeine/procyon-ecommerce) - Tienda oficial
 
 ---
 
-## 📄 License
+## Licencia
 
 MIT License

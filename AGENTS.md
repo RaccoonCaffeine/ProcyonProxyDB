@@ -5,7 +5,9 @@
 
 ## Contexto del Proyecto
 - **Rol:** API Backend central del ecosistema Procyon (multi-tenant por `cliente_id`).
-- **Runtime:** Cloudflare Workers (`wrangler.jsonc`, `compatibility_date: "2026-12-24"`, `nodejs_compat`, `observability.enabled` + `traces.enabled`).
+- **Runtime:** Cloudflare Workers (`wrangler.jsonc`, `compatibility_date: "2026-12-24"`, `nodejs_compat`, `observability.enabled` + `traces.enabled`) en **`https://api.procyondev.cl`**.
+- **Media CDN:** **`https://api.procyondev.cl/media/*`** (streaming desde R2 `procyon-media`).
+- **CORS permitido:** `https://panel.procyondev.cl`, `http://localhost:3002`, `http://127.0.0.1:3002`.
 - **Stack:** Hono 4 + tRPC 11 + Better Auth 1.6 + Drizzle ORM (`drizzle-orm/d1`) + `@procyon/contracts` (desde GitHub).
 - **Deploy:** Automático desde GitHub `main` → Cloudflare Workers Builds (`procyon-proxy-db`).
 

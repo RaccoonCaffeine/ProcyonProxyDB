@@ -5,6 +5,7 @@ import { router as trpcRouter } from "./init.js";
 import { animationsRouter } from "./routes/animations.js";
 import { clientsRouter } from "./routes/clients.js";
 import { emailsRouter } from "./routes/emails.js";
+import { mediaRouter } from "./routes/media.js";
 import { pagesRouter } from "./routes/pages.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { publicoRouter } from "./routes/publico.js";
@@ -15,6 +16,7 @@ export const appRouter = trpcRouter({
 	pages: pagesRouter,
 	payments: paymentsRouter,
 	emails: emailsRouter,
+	media: mediaRouter,
 	theme: themeRouter,
 	animations: animationsRouter,
 	publico: publicoRouter,

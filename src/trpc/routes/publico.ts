@@ -95,6 +95,7 @@ export const publicoRouter = router({
 			z.object({
 				clienteId: z.string().uuid(),
 				slug: z.string().optional(),
+				includeDraft: z.boolean().optional().default(false),
 			}),
 		)
 		.query(async ({ ctx, input }) => {
@@ -120,22 +121,47 @@ export const publicoRouter = router({
 				});
 			}
 
-			const listaPaginas = await ctx.db
+			const allPaginas = await ctx.db
 				.select()
 				.from(paginas)
 				.where(eq(paginas.clienteId, input.clienteId));
+
+			const visiblePaginas = input.includeDraft
+				? allPaginas
+				: allPaginas.filter((p) => p.estado === "published");
 
 			const targetSlug = input.slug
 				? input.slug.startsWith("/")
 					? input.slug
 					: `/${input.slug}`
 				: "/";
-			const page = listaPaginas.find((p) => p.slug === targetSlug) ?? null;
+			const matchedPage = allPaginas.find((p) => p.slug === targetSlug) ?? null;
 
-			const whereBlocks = page
+			if (matchedPage && matchedPage.estado === "draft" && !input.includeDraft) {
+				return {
+					data: {
+						config: {
+							id: cliente.id,
+							nombre: cliente.nombre,
+							plan: cliente.plan,
+							estado: cliente.estado,
+							dominioPersonalizado: cliente.dominioPersonalizado,
+							previewUrl: cliente.previewUrl,
+						},
+						theme: cliente.theme || {},
+						motion: cliente.motion || {},
+						page: null,
+						seo: null,
+						pages: visiblePaginas,
+						bloques: [],
+					},
+				};
+			}
+
+			const whereBlocks = matchedPage
 				? and(
 						eq(componentesPagina.clienteId, input.clienteId),
-						eq(componentesPagina.paginaId, page.id),
+						eq(componentesPagina.paginaId, matchedPage.id),
 					)
 				: eq(componentesPagina.clienteId, input.clienteId);
 
@@ -157,8 +183,9 @@ export const publicoRouter = router({
 					},
 					theme: cliente.theme || {},
 					motion: cliente.motion || {},
-					page,
-					pages: listaPaginas,
+					page: matchedPage,
+					seo: matchedPage?.seo ?? null,
+					pages: visiblePaginas,
 					bloques,
 				},
 			};

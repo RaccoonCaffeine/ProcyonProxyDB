@@ -84,21 +84,24 @@ app.post("/api/media/upload", async (c) => {
 
 		const uploaded = await storage.upload({ file, clienteId, tier, aspect });
 
-		await db.insert(mediaAssets).values({
-			clienteId,
-			r2Key: uploaded.key,
-			url: uploaded.url,
-			filename: uploaded.filename,
-			contentType: uploaded.contentType,
-			sizeBytes: uploaded.size,
-			aspect: uploaded.aspect,
-		});
+		const [inserted] = await db
+			.insert(mediaAssets)
+			.values({
+				clienteId,
+				r2Key: uploaded.key,
+				url: uploaded.url,
+				filename: uploaded.filename,
+				contentType: uploaded.contentType,
+				sizeBytes: uploaded.size,
+				aspect: uploaded.aspect,
+			})
+			.returning({ id: mediaAssets.id });
 
 		logger.info(
 			{ clienteId, key: uploaded.key, size: uploaded.size },
 			"media_uploaded_r2",
 		);
-		return c.json(uploaded, 201);
+		return c.json({ id: inserted?.id ?? null, ...uploaded }, 201);
 	} catch (error) {
 		if (error instanceof PyonMediaValidationError) {
 			return c.json(

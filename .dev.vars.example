@@ -1,0 +1,14 @@
+# Secretos requeridos para ProcyonProxyDB (Cloudflare Workers)
+# Copia este archivo a .dev.vars para desarrollo local (NO commitear .dev.vars).
+# En producción súbelos con:
+#   wrangler secret put BETTER_AUTH_SECRET
+#   wrangler secret put INTERNAL_TRUST_SECRET
+#   wrangler secret put MP_ACCESS_TOKEN
+#   wrangler secret put MP_WEBHOOK_SECRET
+#   wrangler secret put RESEND_API_KEY
+
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters-from-openssl-rand-hex-32
+INTERNAL_TRUST_SECRET=replace-with-at-least-32-random-characters-shared-with-dashboard
+MP_ACCESS_TOKEN=
+MP_WEBHOOK_SECRET=
+RESEND_API_KEY=

@@ -6,22 +6,25 @@ node_modules/
 .next/
 .out/
 dist/
+.wrangler/
 
-# Environment
+# Environment & Secrets
 .env
 .env.*
+.dev.vars
+!.dev.vars.example
 
-# Prisma
-.prisma/
+# Local artifacts & logs
 *.db
 *.sqlite
+*.log
+startup_log.txt
+hints.json
+graphify-out/
 
 # IDE
 .vscode/
 .idea/
-
-# Logs
-*.log
 
 # Vercel
 .vercel/

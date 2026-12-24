@@ -1,0 +1,327 @@
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// ============================================================================
+// Schema unificado Cloudflare D1 (SQLite) para ProcyonProxyDB
+// Incluye Better Auth + tablas centrales + tablas multi-tenant (cliente_id).
+// ============================================================================
+
+const uuidId = () =>
+	text("id")
+		.primaryKey()
+		.$defaultFn(() => crypto.randomUUID());
+
+const nowMs = (column: string) =>
+	integer(column, { mode: "timestamp_ms" })
+		.notNull()
+		.$defaultFn(() => new Date());
+
+// ── Better Auth ─────────────────────────────────────────────────────────────
+export const user = sqliteTable("user", {
+	id: text("id").primaryKey(),
+	name: text("name").notNull(),
+	email: text("email").notNull().unique(),
+	emailVerified: integer("emailVerified", { mode: "boolean" })
+		.notNull()
+		.default(false),
+	image: text("image"),
+	createdAt: nowMs("createdAt"),
+	updatedAt: nowMs("updatedAt"),
+	rol: text("rol", { enum: ["super_admin", "admin", "soporte"] })
+		.notNull()
+		.default("admin"),
+	role: text("role"),
+	banned: integer("banned", { mode: "boolean" }),
+	banReason: text("banReason"),
+	banExpires: integer("banExpires", { mode: "timestamp_ms" }),
+});
+
+export const session = sqliteTable(
+	"session",
+	{
+		id: text("id").primaryKey(),
+		userId: text("userId")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		token: text("token").notNull().unique(),
+		expiresAt: integer("expiresAt", { mode: "timestamp_ms" }).notNull(),
+		ipAddress: text("ipAddress"),
+		userAgent: text("userAgent"),
+		createdAt: nowMs("createdAt"),
+		updatedAt: nowMs("updatedAt"),
+	},
+	(t) => [index("idx_session_user").on(t.userId)],
+);
+
+export const account = sqliteTable(
+	"account",
+	{
+		id: text("id").primaryKey(),
+		userId: text("userId")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		accountId: text("accountId").notNull(),
+		providerId: text("providerId").notNull(),
+		accessToken: text("accessToken"),
+		refreshToken: text("refreshToken"),
+		idToken: text("idToken"),
+		accessTokenExpiresAt: integer("accessTokenExpiresAt", {
+			mode: "timestamp_ms",
+		}),
+		refreshTokenExpiresAt: integer("refreshTokenExpiresAt", {
+			mode: "timestamp_ms",
+		}),
+		scope: text("scope"),
+		password: text("password"),
+		createdAt: nowMs("createdAt"),
+		updatedAt: nowMs("updatedAt"),
+	},
+	(t) => [index("idx_account_user").on(t.userId)],
+);
+
+export const verification = sqliteTable("verification", {
+	id: text("id").primaryKey(),
+	identifier: text("identifier").notNull(),
+	value: text("value").notNull(),
+	expiresAt: integer("expiresAt", { mode: "timestamp_ms" }).notNull(),
+	createdAt: nowMs("createdAt"),
+	updatedAt: nowMs("updatedAt"),
+});
+
+// ── Perfiles (Administradores del Dashboard) ────────────────────────────────
+export const perfiles = sqliteTable("perfiles", {
+	id: text("id").primaryKey(),
+	nombre: text("nombre").notNull(),
+	rol: text("rol", { enum: ["admin", "soporte"] }).notNull(),
+	createdAt: nowMs("created_at"),
+});
+
+// ── Clientes (Tenants de la plataforma) ─────────────────────────────────────
+export const clientes = sqliteTable("clientes", {
+	id: uuidId(),
+	nombre: text("nombre").notNull(),
+	rut: text("rut").notNull().unique(),
+	plan: text("plan", { enum: ["basic", "pro", "business"] })
+		.notNull()
+		.default("basic"),
+	estado: text("estado", {
+		enum: [
+			"pendiente",
+			"en_desarrollo",
+			"en_revision",
+			"activo",
+			"impago",
+			"suspendido",
+			"de_baja",
+		],
+	})
+		.notNull()
+		.default("pendiente"),
+	dominioPersonalizado: text("dominio_personalizado").unique(),
+	previewUrl: text("preview_url"),
+	deployHookUrl: text("deploy_hook_url"),
+	satelliteUrl: text("satellite_url")
+		.notNull()
+		.default("cloudflare-d1://procyon-cms-db"),
+	satelliteAnonKey: text("satellite_anon_key").notNull().default(""),
+	mercadoPagoSubscriptionId: text("mercado_pago_subscription_id"),
+	theme: text("theme", { mode: "json" })
+		.$type<Record<string, unknown>>()
+		.notNull()
+		.default({}),
+	animations: text("animations", { mode: "json" })
+		.$type<Record<string, unknown>>()
+		.notNull()
+		.default({}),
+	createdAt: nowMs("created_at"),
+});
+
+// ── Webhooks de Mercado Pago (Auditoría) ────────────────────────────────────
+export const mercadoPagoWebhooks = sqliteTable("mercado_pago_webhooks", {
+	id: uuidId(),
+	payload: text("payload", { mode: "json" }).$type<unknown>().notNull(),
+	procesado: integer("procesado", { mode: "boolean" }).notNull().default(false),
+	createdAt: nowMs("created_at"),
+});
+
+// ── Audit Logs (Trazabilidad) ───────────────────────────────────────────────
+export const auditLogs = sqliteTable(
+	"audit_logs",
+	{
+		id: uuidId(),
+		usuarioId: text("usuario_id").references(() => perfiles.id, {
+			onDelete: "set null",
+		}),
+		accion: text("accion").notNull(),
+		tablaAfectada: text("tabla_afectada").notNull(),
+		registroId: text("registro_id"),
+		detalles: text("detalles", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull()
+			.default({}),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [index("idx_audit_tabla").on(t.tablaAfectada)],
+);
+
+// ── Páginas (Multi-página + estado draft/published) ─────────────────────────
+export const paginas = sqliteTable(
+	"paginas",
+	{
+		id: uuidId(),
+		clienteId: text("cliente_id")
+			.notNull()
+			.references(() => clientes.id, { onDelete: "cascade" }),
+		slug: text("slug").notNull().default("/"),
+		titulo: text("titulo").notNull().default("Inicio"),
+		estado: text("estado", { enum: ["draft", "published"] })
+			.notNull()
+			.default("published"),
+		seo: text("seo", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull()
+			.default({}),
+		createdAt: nowMs("created_at"),
+		updatedAt: nowMs("updated_at"),
+	},
+	(t) => [index("idx_paginas_cliente").on(t.clienteId)],
+);
+
+// ── Componentes de Página (Lego blocks) ─────────────────────────────────────
+export const componentesPagina = sqliteTable(
+	"componentes_pagina",
+	{
+		id: uuidId(),
+		orden: integer("orden").notNull(),
+		tipo: text("tipo", {
+			enum: ["heros", "content", "collections", "trust", "interactive", "custom"],
+		}).notNull(),
+		nombreBloque: text("nombre_bloque").notNull(),
+		layoutVariant: text("layout_variant").notNull(),
+		contenido: text("contenido", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull()
+			.default({}),
+		activo: integer("activo", { mode: "boolean" }).notNull().default(true),
+		updatedAt: nowMs("updated_at"),
+		clienteId: text("cliente_id").references(() => clientes.id, {
+			onDelete: "cascade",
+		}),
+		paginaId: text("pagina_id").references(() => paginas.id, {
+			onDelete: "set null",
+		}),
+	},
+	(t) => [
+		index("idx_componentes_cliente_pagina").on(t.clienteId, t.paginaId),
+		index("idx_componentes_orden").on(t.clienteId, t.orden),
+	],
+);
+
+// ── Media Assets (Índice de archivos en Cloudflare R2) ──────────────────────
+export const mediaAssets = sqliteTable(
+	"media_assets",
+	{
+		id: uuidId(),
+		clienteId: text("cliente_id").notNull(),
+		r2Key: text("r2_key").notNull().unique(),
+		url: text("url").notNull(),
+		filename: text("filename").notNull(),
+		contentType: text("content_type").notNull(),
+		sizeBytes: integer("size_bytes").notNull(),
+		aspect: text("aspect").notNull().default("free"),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [index("idx_media_cliente").on(t.clienteId)],
+);
+
+// ── Elementos de Galería (Catálogo / Portafolio) ────────────────────────────
+export const elementosGaleria = sqliteTable(
+	"elementos_galeria",
+	{
+		id: uuidId(),
+		clienteId: text("cliente_id").references(() => clientes.id, {
+			onDelete: "cascade",
+		}),
+		seccion: text("seccion").notNull().default("portafolio"),
+		urlImagen: text("url_imagen").notNull(),
+		titulo: text("titulo").notNull(),
+		descripcion: text("descripcion"),
+		precio: real("precio"),
+		orden: integer("orden").notNull().default(0),
+		metadata: text("metadata", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull()
+			.default({}),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [index("idx_galeria_cliente").on(t.clienteId)],
+);
+
+// ── Leads (Contactos comerciales) ───────────────────────────────────────────
+export const leads = sqliteTable(
+	"leads",
+	{
+		id: uuidId(),
+		clienteId: text("cliente_id").references(() => clientes.id, {
+			onDelete: "cascade",
+		}),
+		nombre: text("nombre").notNull(),
+		email: text("email").notNull(),
+		telefono: text("telefono"),
+		mensaje: text("mensaje"),
+		metadata: text("metadata", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull()
+			.default({}),
+		estado: text("estado", { enum: ["nuevo", "contactado", "descartado"] })
+			.notNull()
+			.default("nuevo"),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [index("idx_leads_cliente").on(t.clienteId)],
+);
+
+// ── Analytics Logs ──────────────────────────────────────────────────────────
+export const analyticsLogs = sqliteTable(
+	"analytics_logs",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		clienteId: text("cliente_id").references(() => clientes.id, {
+			onDelete: "cascade",
+		}),
+		evento: text("evento").notNull(),
+		path: text("path").notNull().default("/"),
+		elementoId: text("elemento_id"),
+		userAgent: text("user_agent"),
+		ipHash: text("ip_hash"),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [index("idx_analytics_cliente").on(t.clienteId)],
+);
+
+// ── Daily Analytics Summary ─────────────────────────────────────────────────
+export const dailyAnalyticsSummary = sqliteTable("daily_analytics_summary", {
+	fecha: text("fecha").primaryKey(),
+	clienteId: text("cliente_id"),
+	visitas: integer("visitas").notNull().default(0),
+	clicsCta: integer("clics_cta").notNull().default(0),
+	formulariosEnviados: integer("formularios_enviados").notNull().default(0),
+	eventosJson: text("eventos_json", { mode: "json" })
+		.$type<Record<string, unknown>>()
+		.notNull()
+		.default({}),
+});
+
+// ── Tipos inferidos ─────────────────────────────────────────────────────────
+export type Perfil = typeof perfiles.$inferSelect;
+export type NuevoPerfil = typeof perfiles.$inferInsert;
+export type Cliente = typeof clientes.$inferSelect;
+export type NuevoCliente = typeof clientes.$inferInsert;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type Pagina = typeof paginas.$inferSelect;
+export type NuevaPagina = typeof paginas.$inferInsert;
+export type ComponentePagina = typeof componentesPagina.$inferSelect;
+export type NuevoComponentePagina = typeof componentesPagina.$inferInsert;
+export type MediaAsset = typeof mediaAssets.$inferSelect;
+export type Lead = typeof leads.$inferSelect;
+export type ElementoGaleria = typeof elementosGaleria.$inferSelect;
+export type AnalyticsLog = typeof analyticsLogs.$inferSelect;

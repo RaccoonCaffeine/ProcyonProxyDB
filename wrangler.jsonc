@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "procyon-proxy-db",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/worker.ts",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "procyon-cms-db",
+      "database_id": "96755737-c0fa-43f1-8532-be8c84e0f3a8",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "procyon-media"
+    }
+  ],
+  "vars": {
+    "CORS_ORIGIN": "http://localhost:3002,http://127.0.0.1:3002",
+    "BETTER_AUTH_URL": "http://localhost:3001",
+    "MEDIA_PUBLIC_URL": "http://localhost:3001/media"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

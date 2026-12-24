@@ -1,88 +1,48 @@
-# Procyon Proxy DB
+# ProcyonProxyDB
 
-<p align="center">
-  <img src="assets/Procyon%20Black.svg" alt="Logo Procyon" width="120" height="120" />
-</p>
+API backend compartida del ecosistema **Procyon**, ejecutada en **Cloudflare Workers** con **Hono + tRPC + Better Auth + Drizzle ORM (Cloudflare D1) + Cloudflare R2**.
 
-<h3 align="center">API Backend Compartida del Ecosistema Procyon</h3>
+> **Documentación para agentes:** Ver [AGENTS.md](./AGENTS.md) y el [manual maestro de ProcyonShared](https://github.com/RaccoonCaffeine/ProcyonShared/blob/main/AGENTS.md).
 
----
+## Stack Tecnológico
 
-## Descripcion
+| Tecnología | Propósito |
+| :--- | :--- |
+| **Cloudflare Workers** | Runtime edge (`src/worker.ts`, logs y traces habilitados) |
+| **Cloudflare D1 (`procyon-cms-db`)** | Base de datos SQLite multi-tenant (`cliente_id`) |
+| **Cloudflare R2 (`procyon-media`)** | Almacenamiento de imágenes/videos + CDN `/media/*` con ETag e inmutable |
+| **Hono 4 + tRPC 11** | Enrutamiento HTTP y API type-safe |
+| **Better Auth 1.6 + Drizzle D1** | Autenticación y sesiones persistidas en D1 |
+| **`@procyon/contracts`** | Schemas Zod v4 compartidos desde GitHub |
 
-Procyon Proxy DB es la **API backend universal** que sirve a todos los proyectos Procyon:
+## Rutas principales
 
-- **ProcyonWeb** - Landing pages
-- **ProcyonEcommerce** - Tienda oficial
-- **ProcyonEcommerceBoiler** - Template ecommerce
-- **ProcyonWebDashboard** - Panel de administracion
+| Ruta | Método | Propósito |
+| :--- | :--- | :--- |
+| `/health` | GET | Healthcheck del Worker (`d1`, `r2`) |
+| `/api/auth/*` | GET / POST | Better Auth sobre Cloudflare D1 |
+| `/api/media/upload` | POST | Subida autenticada a R2 + registro en `media_assets` |
+| `/media/*` | GET | Streaming público desde R2 (`Cache-Control: immutable`, `ETag`) |
+| `/api/media/*` | DELETE | Eliminación autenticada en R2 + D1 |
+| `/trpc/*` | GET / POST | Routers `clients`, `pages`, `theme`, `animations`, `publico`, `payments`, `emails` |
+| `/webhooks/mercadopago` | POST | Auditoría y procesamiento de webhooks Mercado Pago |
+| `/webhooks/resend` | POST | Webhooks de correo Resend |
 
-Construido con **Hono + Drizzle ORM + Neon Serverless** para operaciones de base de datos tipadas.
+## Secretos (`.dev.vars` local / `wrangler secret put` en producción)
 
----
+Ver [`.dev.vars.example`](./.dev.vars.example): `BETTER_AUTH_SECRET`, `INTERNAL_TRUST_SECRET`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`.
 
-## Stack Tecnologico
-
-| Tecnologia | Version | Proposito |
-|:-----------|:--------|:----------|
-| Hono | ^4.0.0 | Framework proxy ligero |
-| Drizzle ORM | ^0.32.0 | ORM de base de datos tipado |
-| Neon | latest | PostgreSQL serverless |
-| Mercado Pago SDK | ^2.0.0 | Procesamiento de pagos |
-| Arcjet | latest | Capa de seguridad |
-| Resend | latest | Envio de correos |
-| Upstash Redis | latest | Cache y rate limiting |
-| tRPC | latest | APIs type-safe |
-| Better Auth | latest | Autenticacion |
-
----
-
-## Endpoints
-
-| Ruta | Metodo | Proposito |
-|:-----|:-------|:----------|
-| `/api/payments/create` | POST | Crear preferencia MP |
-| `/api/payments/webhook` | POST | Webhook Mercado Pago |
-| `/api/orders` | POST | Crear orden |
-| `/api/emails/send` | POST | Enviar correo transaccional |
-| `/api/clients` | GET | Obtener credenciales de cliente |
-| `/api/domains/verify` | POST | Verificar dominio personalizado |
-
----
-
-## Variables de Entorno
+## Comandos
 
 ```bash
-# Base de datos
-DATABASE_URL=postgresql://...
-
-# Mercado Pago
-MP_ACCESS_TOKEN=...
-MP_WEBHOOK_SECRET=...
-
-# Correo (Resend)
-RESEND_API_KEY=...
-
-# Redis
-UPSTASH_REDIS_REST_URL=...
-UPSTASH_REDIS_REST_TOKEN=...
-
-# Seguridad (Arcjet)
-ARCJET_KEY=...
+pnpm install
+pnpm cf-typegen          # Regenerar worker-configuration.d.ts
+pnpm db:migrate:local    # Aplicar migraciones D1 locales
+pnpm db:migrate:remote   # Aplicar migraciones D1 remotas
+pnpm dev                 # Worker local en http://localhost:3001
+pnpm build               # typecheck + wrangler deploy --dry-run
+pnpm deploy              # Desplegar Worker
 ```
 
----
-
-## Proyectos Relacionados
-
-- [ProcyonAstroBoiler](https://github.com/RaccoonCaffeine/ProcyonAstroBoiler) - Frontend landing
-- [ProcyonWeb](https://github.com/RaccoonCaffeine/ProcyonWeb) - Landing oficial
-- [ProcyonEcommerce](https://github.com/RaccoonCaffeine/ProcyonEcommerce) - Tienda oficial
-
----
-
 ## Licencia
-
-**Todos los derechos reservados.**
-
-Este proyecto es de desarrollo privado y propiedad de RaccoonCaffeine. No esta permitida su distribucion, modificacion o uso sin autorizacion explicita.
+Privado — Todos los derechos reservados (**ProcyonDev / RaccoonCaffeine**).

@@ -1,0 +1,183 @@
+import { trpcServer } from "@hono/trpc-server";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { createPyonD1Client } from "./db/client.js";
+import { mediaAssets } from "./db/schema/d1.js";
+import { createPyonAuth, getSessionUser } from "./middleware/auth.js";
+import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { logger, pyonRequestLogger } from "./middleware/logger.js";
+import {
+	PyonMediaValidationError,
+	PyonR2MediaStorageAdapter,
+} from "./services/PyonMediaStorage.js";
+import { createContext } from "./trpc/context.js";
+import { appRouter } from "./trpc/router.js";
+import { mercadopagoWebhookRouter } from "./webhooks/mercadopago.js";
+import { resendWebhookRouter } from "./webhooks/resend.js";
+
+const app = new Hono<{ Bindings: Env }>();
+
+// ── Middleware global ───────────────────────────────────────────────────────
+app.use("*", pyonRequestLogger);
+app.use(
+	"*",
+	cors({
+		origin: (origin, c) => {
+			const allowed = (c.env.CORS_ORIGIN || "")
+				.split(",")
+				.map((o: string) => o.trim())
+				.filter(Boolean);
+			if (!origin) return allowed[0] ?? "*";
+			return allowed.includes(origin) ? origin : (allowed[0] ?? "");
+		},
+		credentials: true,
+		allowHeaders: ["Content-Type", "Authorization", "x-internal-trust"],
+		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+	}),
+);
+app.onError(errorHandler);
+app.notFound(notFoundHandler);
+
+// ── Health check ────────────────────────────────────────────────────────────
+app.get("/health", (c) =>
+	c.json({
+		status: "ok",
+		runtime: "cloudflare-workers",
+		storage: { db: "d1", media: "r2" },
+		timestamp: new Date().toISOString(),
+	}),
+);
+
+// ── Better Auth (Cloudflare D1) ─────────────────────────────────────────────
+app.on(["GET", "POST"], "/api/auth/*", async (c) => {
+	const db = createPyonD1Client(c.env.DB);
+	const auth = createPyonAuth(c.env, db);
+	return auth.handler(c.req.raw);
+});
+
+// ── Media Upload -> Cloudflare R2 + índice D1 ───────────────────────────────
+app.post("/api/media/upload", async (c) => {
+	const db = createPyonD1Client(c.env.DB);
+	const session = await getSessionUser(c.req.raw, c.env, db);
+	if (!session?.user) {
+		return c.json({ error: "No autorizado" }, 401);
+	}
+
+	try {
+		const formData = await c.req.formData();
+		const file = formData.get("file");
+		if (!(file instanceof File)) {
+			return c.json({ error: "No se envió archivo válido" }, 400);
+		}
+
+		const clienteId = String(formData.get("clienteId") || "common");
+		const tier = String(formData.get("tier") || "basic");
+		const aspect = String(formData.get("aspect") || "free");
+
+		const mediaBaseUrl =
+			c.env.MEDIA_PUBLIC_URL || `${new URL(c.req.raw.url).origin}/media`;
+		const storage = new PyonR2MediaStorageAdapter(
+			c.env.MEDIA_BUCKET,
+			mediaBaseUrl,
+		);
+
+		const uploaded = await storage.upload({ file, clienteId, tier, aspect });
+
+		await db.insert(mediaAssets).values({
+			clienteId,
+			r2Key: uploaded.key,
+			url: uploaded.url,
+			filename: uploaded.filename,
+			contentType: uploaded.contentType,
+			sizeBytes: uploaded.size,
+			aspect: uploaded.aspect,
+		});
+
+		logger.info(
+			{ clienteId, key: uploaded.key, size: uploaded.size },
+			"media_uploaded_r2",
+		);
+		return c.json(uploaded, 201);
+	} catch (error) {
+		if (error instanceof PyonMediaValidationError) {
+			return c.json(
+				{ error: error.message },
+				error.status as 400 | 413,
+			);
+		}
+		logger.error({ error }, "media_upload_error");
+		return c.json({ error: "Error subiendo archivo a R2" }, 500);
+	}
+});
+
+// ── Media CDN Público (streaming desde R2 + caché inmutable + ETag) ─────────
+app.get("/media/*", async (c) => {
+	const key = c.req.path.replace(/^\/media\//, "");
+	const storage = new PyonR2MediaStorageAdapter(c.env.MEDIA_BUCKET, "");
+	const object = await storage.get(key);
+
+	if (!object) {
+		return c.json({ error: "Archivo no encontrado" }, 404);
+	}
+
+	const ifNoneMatch = c.req.header("if-none-match");
+	if (ifNoneMatch && object.httpEtag && ifNoneMatch === object.httpEtag) {
+		return new Response(null, {
+			status: 304,
+			headers: {
+				ETag: object.httpEtag,
+				"Cache-Control": "public, max-age=31536000, immutable",
+			},
+		});
+	}
+
+	const headers = new Headers();
+	object.writeHttpMetadata(headers);
+	headers.set("ETag", object.httpEtag);
+	headers.set(
+		"Cache-Control",
+		headers.get("Cache-Control") || "public, max-age=31536000, immutable",
+	);
+	headers.set("X-Content-Type-Options", "nosniff");
+
+	return new Response(object.body, { headers });
+});
+
+// ── Eliminar Media (R2 + D1) ────────────────────────────────────────────────
+app.delete("/api/media/*", async (c) => {
+	const db = createPyonD1Client(c.env.DB);
+	const session = await getSessionUser(c.req.raw, c.env, db);
+	if (!session?.user) {
+		return c.json({ error: "No autorizado" }, 401);
+	}
+
+	const key = c.req.path.replace(/^\/api\/media\//, "");
+	try {
+		const storage = new PyonR2MediaStorageAdapter(c.env.MEDIA_BUCKET, "");
+		await storage.delete(key);
+		await db.delete(mediaAssets).where(eq(mediaAssets.r2Key, key));
+		return c.json({ success: true, key });
+	} catch (error) {
+		if (error instanceof PyonMediaValidationError) {
+			return c.json({ error: error.message }, 400);
+		}
+		logger.error({ error, key }, "media_delete_error");
+		return c.json({ error: "Error eliminando archivo" }, 500);
+	}
+});
+
+// ── tRPC server ─────────────────────────────────────────────────────────────
+app.use(
+	"/trpc/*",
+	trpcServer({
+		router: appRouter,
+		createContext,
+	}),
+);
+
+// ── Webhooks ────────────────────────────────────────────────────────────────
+app.route("/webhooks/mercadopago", mercadopagoWebhookRouter);
+app.route("/webhooks/resend", resendWebhookRouter);
+
+export default app;

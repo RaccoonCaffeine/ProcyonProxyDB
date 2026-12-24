@@ -1,0 +1,36 @@
+{
+  "name": "procyon-proxy-db",
+  "version": "0.2.0",
+  "packageManager": "pnpm@12.29.0",
+  "private": true,
+  "description": "API Backend Compartida del Ecosistema Procyon — Cloudflare Workers + Hono + Drizzle D1 + R2 + tRPC",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 3001",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply procyon-cms-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply procyon-cms-db --remote",
+    "build": "tsc --noEmit && wrangler deploy --dry-run",
+    "lint": "biome check --write src/",
+    "format": "biome format --write src/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.6.0",
+    "@hono/trpc-server": "^0.3.0",
+    "@procyon/contracts": "github:RaccoonCaffeine/ProcyonShared#path:packages/contracts",
+    "@trpc/server": "^11.18.0",
+    "better-auth": "1.6.23",
+    "drizzle-orm": "1.0.0-rc.4",
+    "hono": "^4.6.0",
+    "mercadopago": "^2.0.0",
+    "resend": "^4.0.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.2",
+    "typescript": "^5.8.0",
+    "wrangler": "^4.176.0"
+  }
+}

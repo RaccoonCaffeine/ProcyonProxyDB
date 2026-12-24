@@ -1,0 +1,17 @@
+export {
+	type AnalyticsLog,
+	analyticsLogs,
+	type ComponentePagina,
+	componentesPagina,
+	dailyAnalyticsSummary,
+	type ElementoGaleria,
+	elementosGaleria,
+	type Lead,
+	leads,
+	type MediaAsset,
+	mediaAssets,
+	type NuevaPagina,
+	type NuevoComponentePagina,
+	type Pagina,
+	paginas,
+} from "./d1.js";

@@ -18,10 +18,16 @@
       "bucket_name": "procyon-media"
     }
   ],
+  "routes": [
+    {
+      "pattern": "api.procyondev.cl",
+      "custom_domain": true
+    }
+  ],
   "vars": {
-    "CORS_ORIGIN": "http://localhost:3002,http://127.0.0.1:3002",
-    "BETTER_AUTH_URL": "http://localhost:3001",
-    "MEDIA_PUBLIC_URL": "http://localhost:3001/media"
+    "CORS_ORIGIN": "https://panel.procyondev.cl,http://localhost:3002,http://127.0.0.1:3002",
+    "BETTER_AUTH_URL": "https://api.procyondev.cl",
+    "MEDIA_PUBLIC_URL": "https://api.procyondev.cl/media"
   },
   "observability": {
     "enabled": true,

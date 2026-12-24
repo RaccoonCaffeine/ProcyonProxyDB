@@ -1,6 +1,6 @@
 export {
-	account,
 	type AuditLog,
+	account,
 	auditLogs,
 	type Cliente,
 	clientes,

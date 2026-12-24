@@ -137,7 +137,11 @@ export const publicoRouter = router({
 				: "/";
 			const matchedPage = allPaginas.find((p) => p.slug === targetSlug) ?? null;
 
-			if (matchedPage && matchedPage.estado === "draft" && !input.includeDraft) {
+			if (
+				matchedPage &&
+				matchedPage.estado === "draft" &&
+				!input.includeDraft
+			) {
 				return {
 					data: {
 						config: {

@@ -1,4 +1,10 @@
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+	index,
+	integer,
+	real,
+	sqliteTable,
+	text,
+} from "drizzle-orm/sqlite-core";
 
 // ============================================================================
 // Schema unificado Cloudflare D1 (SQLite) para ProcyonProxyDB
@@ -193,7 +199,14 @@ export const componentesPagina = sqliteTable(
 		id: uuidId(),
 		orden: integer("orden").notNull(),
 		tipo: text("tipo", {
-			enum: ["heros", "content", "collections", "trust", "interactive", "custom"],
+			enum: [
+				"heros",
+				"content",
+				"collections",
+				"trust",
+				"interactive",
+				"custom",
+			],
 		}).notNull(),
 		nombreBloque: text("nombre_bloque").notNull(),
 		layoutVariant: text("layout_variant").notNull(),

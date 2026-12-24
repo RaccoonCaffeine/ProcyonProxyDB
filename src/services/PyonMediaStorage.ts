@@ -92,7 +92,8 @@ export class PyonR2MediaStorageAdapter implements PyonMediaStorageAdapter {
 			);
 		}
 
-		const limit = PYON_MEDIA_LIMITS_BYTES[tier] ?? PYON_MEDIA_LIMITS_BYTES.basic;
+		const limit =
+			PYON_MEDIA_LIMITS_BYTES[tier] ?? PYON_MEDIA_LIMITS_BYTES.basic;
 		if (file.size > limit) {
 			throw new PyonMediaValidationError(
 				`El archivo excede el límite de ${Math.round(limit / 1024 / 1024)}MB`,

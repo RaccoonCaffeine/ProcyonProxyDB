@@ -85,10 +85,10 @@ export const animationsRouter = router({
 				});
 			}
 
-      const tier = (cliente.plan as string) || "basic";
-      const available =
-        ANIMATION_SETS[tier as keyof typeof ANIMATION_SETS] ||
-        ANIMATION_SETS.basic;
+			const tier = (cliente.plan as string) || "basic";
+			const available =
+				ANIMATION_SETS[tier as keyof typeof ANIMATION_SETS] ||
+				ANIMATION_SETS.basic;
 			const current = (cliente.animations as Record<string, unknown>) || {};
 
 			return {

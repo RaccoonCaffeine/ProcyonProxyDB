@@ -104,10 +104,7 @@ app.post("/api/media/upload", async (c) => {
 		return c.json({ id: inserted?.id ?? null, ...uploaded }, 201);
 	} catch (error) {
 		if (error instanceof PyonMediaValidationError) {
-			return c.json(
-				{ error: error.message },
-				error.status as 400 | 413,
-			);
+			return c.json({ error: error.message }, error.status as 400 | 413);
 		}
 		logger.error({ error }, "media_upload_error");
 		return c.json({ error: "Error subiendo archivo a R2" }, 500);

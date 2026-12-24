@@ -74,7 +74,11 @@ export const mediaRouter = router({
 				);
 
 			logger.info(
-				{ clienteId: input.clienteId, assetId: input.assetId, key: asset.r2Key },
+				{
+					clienteId: input.clienteId,
+					assetId: input.assetId,
+					key: asset.r2Key,
+				},
 				"media_deleted_r2",
 			);
 			return { data: { deleted: true, id: asset.id, key: asset.r2Key } };

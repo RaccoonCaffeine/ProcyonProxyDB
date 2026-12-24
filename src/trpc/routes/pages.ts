@@ -1,8 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { auditLogs, clientes } from "../../db/schema/central.js";
 import type { PyonD1Database } from "../../db/client.js";
+import { auditLogs, clientes } from "../../db/schema/central.js";
 import { componentesPagina, paginas } from "../../db/schema/satellite.js";
 import { logger } from "../../middleware/logger.js";
 import { pyonPublishService } from "../../services/PyonPublishService.js";
@@ -93,7 +93,11 @@ export const pagesRouter = router({
 				.returning();
 
 			logger.info(
-				{ clienteId: input.clienteId, paginaId: nueva.id, slug: normalizedSlug },
+				{
+					clienteId: input.clienteId,
+					paginaId: nueva.id,
+					slug: normalizedSlug,
+				},
 				"Página creada",
 			);
 			return { data: nueva };

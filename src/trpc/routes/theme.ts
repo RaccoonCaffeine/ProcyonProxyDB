@@ -4,7 +4,9 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { clientes } from "../../db/schema/central.js";
 import { logger } from "../../middleware/logger.js";
+import { recordPyonAuditLog } from "../../services/PyonPermissionsService.js";
 import {
+	assertPyonPermission,
 	assertPyonTenantAccess,
 	protectedProcedure,
 	router,
@@ -60,7 +62,7 @@ export const themeRouter = router({
 	obtener: protectedProcedure
 		.input(z.object({ clienteId: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonTenantAccess(ctx, input.clienteId);
 			const cliente = await ctx.db
 				.select({ theme: clientes.theme })
 				.from(clientes)
@@ -78,7 +80,7 @@ export const themeRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonPermission(ctx, input.clienteId, "canEditTheme");
 			const actualizado = await ctx.db
 				.update(clientes)
 				.set({ theme: input.theme })
@@ -98,6 +100,13 @@ export const themeRouter = router({
 			}
 
 			logger.info({ clienteId: input.clienteId }, "Tema actualizado");
+			await recordPyonAuditLog(ctx.db, {
+				user: ctx.user,
+				accion: "actualizar_tema",
+				tablaAfectada: "clientes",
+				registroId: input.clienteId,
+				detalles: { clienteId: input.clienteId },
+			});
 			return { data: actualizado };
 		}),
 });

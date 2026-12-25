@@ -4,6 +4,7 @@ import {
 	real,
 	sqliteTable,
 	text,
+	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 // ============================================================================
@@ -145,6 +146,48 @@ export const clientes = sqliteTable("clientes", {
 		.default({}),
 	createdAt: nowMs("created_at"),
 });
+
+// ── Membresías multi-usuario y permisos granulares por cliente ──────────────
+export const clienteMiembros = sqliteTable(
+	"cliente_miembros",
+	{
+		id: uuidId(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		clienteId: text("cliente_id")
+			.notNull()
+			.references(() => clientes.id, { onDelete: "cascade" }),
+		presetRol: text("preset_rol", {
+			enum: [
+				"procyon_super_admin",
+				"client_content_editor",
+				"client_reviewer",
+				"custom",
+			],
+		})
+			.notNull()
+			.default("client_content_editor"),
+		permisosJson: text("permisos_json").notNull().default("{}"),
+		activo: integer("activo", { mode: "boolean" }).notNull().default(true),
+		githubUsername: text("github_username"),
+		githubAccessLevel: text("github_access_level", {
+			enum: ["none", "read", "pr_data_only"],
+		})
+			.notNull()
+			.default("none"),
+		invitedBy: text("invited_by").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		createdAt: nowMs("created_at"),
+		updatedAt: nowMs("updated_at"),
+	},
+	(t) => [
+		index("idx_cliente_miembros_user").on(t.userId),
+		index("idx_cliente_miembros_cliente").on(t.clienteId),
+		uniqueIndex("idx_cliente_miembros_user_cliente").on(t.userId, t.clienteId),
+	],
+);
 
 // ── Webhooks de Mercado Pago (Auditoría) ────────────────────────────────────
 export const mercadoPagoWebhooks = sqliteTable("mercado_pago_webhooks", {
@@ -334,6 +377,8 @@ export type Perfil = typeof perfiles.$inferSelect;
 export type NuevoPerfil = typeof perfiles.$inferInsert;
 export type Cliente = typeof clientes.$inferSelect;
 export type NuevoCliente = typeof clientes.$inferInsert;
+export type ClienteMiembro = typeof clienteMiembros.$inferSelect;
+export type NuevoClienteMiembro = typeof clienteMiembros.$inferInsert;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type Pagina = typeof paginas.$inferSelect;
 export type NuevaPagina = typeof paginas.$inferInsert;

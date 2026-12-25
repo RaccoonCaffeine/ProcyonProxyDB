@@ -11,6 +11,10 @@ import {
 	PyonMediaValidationError,
 	PyonR2MediaStorageAdapter,
 } from "./services/PyonMediaStorage.js";
+import {
+	recordPyonAuditLog,
+	resolvePyonMembership,
+} from "./services/PyonPermissionsService.js";
 import { createContext } from "./trpc/context.js";
 import { appRouter } from "./trpc/router.js";
 import { mercadopagoWebhookRouter } from "./webhooks/mercadopago.js";
@@ -72,11 +76,22 @@ app.post("/api/media/upload", async (c) => {
 		}
 
 		const clienteId = String(formData.get("clienteId") || "common");
-		if (
-			session.user.role === "cliente" &&
-			session.user.clienteId !== clienteId
-		) {
+		if (session.user.role === "cliente" && clienteId === "common") {
 			return c.json({ error: "No autorizado para este cliente" }, 403);
+		}
+		const membership = await resolvePyonMembership(db, session.user, clienteId);
+		if (!membership?.permissions.canUploadMedia) {
+			await recordPyonAuditLog(db, {
+				user: session.user,
+				accion: "permiso_denegado",
+				tablaAfectada: "media_assets",
+				registroId: clienteId,
+				detalles: { clienteId, flag: "canUploadMedia", action: "upload" },
+			});
+			return c.json(
+				{ error: "Permiso insuficiente: requiere canUploadMedia" },
+				403,
+			);
 		}
 		const tier = String(formData.get("tier") || "basic");
 		const aspect = String(formData.get("aspect") || "free");
@@ -165,12 +180,33 @@ app.delete("/api/media/*", async (c) => {
 				.select({ clienteId: mediaAssets.clienteId })
 				.from(mediaAssets)
 				.where(eq(mediaAssets.r2Key, key));
-			if (
-				!asset ||
-				!session.user.clienteId ||
-				asset.clienteId !== session.user.clienteId
-			) {
-				return c.json({ error: "No autorizado para eliminar este archivo" }, 403);
+			if (!asset) {
+				return c.json(
+					{ error: "No autorizado para eliminar este archivo" },
+					403,
+				);
+			}
+			const membership = await resolvePyonMembership(
+				db,
+				session.user,
+				asset.clienteId,
+			);
+			if (!membership?.permissions.canUploadMedia) {
+				await recordPyonAuditLog(db, {
+					user: session.user,
+					accion: "permiso_denegado",
+					tablaAfectada: "media_assets",
+					registroId: key,
+					detalles: {
+						clienteId: asset.clienteId,
+						flag: "canUploadMedia",
+						action: "delete",
+					},
+				});
+				return c.json(
+					{ error: "Permiso insuficiente: requiere canUploadMedia" },
+					403,
+				);
 			}
 		}
 		const storage = new PyonR2MediaStorageAdapter(c.env.MEDIA_BUCKET, "");

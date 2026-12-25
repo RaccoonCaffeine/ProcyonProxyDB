@@ -1,8 +1,9 @@
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { clientes } from "../../db/schema/central.js";
 import { logger } from "../../middleware/logger.js";
+import { listUserAccessibleClientIds } from "../../services/PyonPermissionsService.js";
 import {
 	adminProcedure,
 	assertPyonTenantAccess,
@@ -27,13 +28,17 @@ export const clientsRouter = router({
 	listar: protectedProcedure.query(async ({ ctx }) => {
 		try {
 			if (ctx.user.role === "cliente") {
-				if (!ctx.user.clienteId) {
+				const accessibleIds = await listUserAccessibleClientIds(
+					ctx.db,
+					ctx.user,
+				);
+				if (accessibleIds.length === 0) {
 					return { data: [] };
 				}
 				const lista = await ctx.db
 					.select()
 					.from(clientes)
-					.where(eq(clientes.id, ctx.user.clienteId));
+					.where(inArray(clientes.id, accessibleIds));
 				return { data: lista };
 			}
 			const lista = await ctx.db.select().from(clientes);
@@ -50,7 +55,7 @@ export const clientsRouter = router({
 	obtener: protectedProcedure
 		.input(z.object({ id: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.id);
+			await assertPyonTenantAccess(ctx, input.id);
 			const cliente = await ctx.db
 				.select()
 				.from(clientes)

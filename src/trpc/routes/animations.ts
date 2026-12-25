@@ -4,7 +4,9 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { clientes } from "../../db/schema/central.js";
 import { logger } from "../../middleware/logger.js";
+import { recordPyonAuditLog } from "../../services/PyonPermissionsService.js";
 import {
+	assertPyonPermission,
 	assertPyonTenantAccess,
 	protectedProcedure,
 	router,
@@ -72,7 +74,7 @@ export const animationsRouter = router({
 	obtener: protectedProcedure
 		.input(z.object({ clienteId: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonTenantAccess(ctx, input.clienteId);
 			const cliente = await ctx.db
 				.select({
 					animations: clientes.animations,
@@ -116,7 +118,7 @@ export const animationsRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonPermission(ctx, input.clienteId, "canEditMotion");
 			const [actualizado] = await ctx.db
 				.update(clientes)
 				.set({ animations: input.animations })
@@ -135,6 +137,13 @@ export const animationsRouter = router({
 			}
 
 			logger.info({ clienteId: input.clienteId }, "Animaciones actualizadas");
+			await recordPyonAuditLog(ctx.db, {
+				user: ctx.user,
+				accion: "actualizar_animaciones",
+				tablaAfectada: "clientes",
+				registroId: input.clienteId,
+				detalles: { clienteId: input.clienteId },
+			});
 			return { data: actualizado };
 		}),
 });

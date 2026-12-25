@@ -14,6 +14,7 @@ import { mediaRouter } from "./routes/media.js";
 import { pagesRouter } from "./routes/pages.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { publicoRouter } from "./routes/publico.js";
+import { teamRouter } from "./routes/team.js";
 import { themeRouter } from "./routes/theme.js";
 
 export const appRouter = trpcRouter({
@@ -25,6 +26,7 @@ export const appRouter = trpcRouter({
 	theme: themeRouter,
 	animations: animationsRouter,
 	publico: publicoRouter,
+	team: teamRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -3,7 +3,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { mediaAssets } from "../../db/schema/d1.js";
 import { logger } from "../../middleware/logger.js";
+import { recordPyonAuditLog } from "../../services/PyonPermissionsService.js";
 import {
+	assertPyonPermission,
 	assertPyonTenantAccess,
 	protectedProcedure,
 	router,
@@ -19,7 +21,7 @@ export const mediaRouter = router({
 			}),
 		)
 		.query(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonTenantAccess(ctx, input.clienteId);
 			const rows = await ctx.db
 				.select()
 				.from(mediaAssets)
@@ -51,7 +53,7 @@ export const mediaRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			assertPyonTenantAccess(ctx.user, input.clienteId);
+			await assertPyonPermission(ctx, input.clienteId, "canUploadMedia");
 			const [asset] = await ctx.db
 				.select()
 				.from(mediaAssets)
@@ -87,6 +89,13 @@ export const mediaRouter = router({
 				},
 				"media_deleted_r2",
 			);
+			await recordPyonAuditLog(ctx.db, {
+				user: ctx.user,
+				accion: "eliminar_media",
+				tablaAfectada: "media_assets",
+				registroId: asset.id,
+				detalles: { clienteId: input.clienteId, r2Key: asset.r2Key },
+			});
 			return { data: { deleted: true, id: asset.id, key: asset.r2Key } };
 		}),
 });

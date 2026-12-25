@@ -57,6 +57,26 @@ export function createPyonAuth(env: Env, db: PyonD1Database) {
 		secret,
 		baseURL: env.BETTER_AUTH_URL,
 		trustedOrigins: origins,
+		user: {
+			additionalFields: {
+				rol: {
+					type: "string",
+					required: false,
+					defaultValue: "admin",
+					input: false,
+				},
+				role: {
+					type: "string",
+					required: false,
+					input: false,
+				},
+				banned: {
+					type: "boolean",
+					required: false,
+					input: false,
+				},
+			},
+		},
 		emailAndPassword: {
 			enabled: true,
 			autoSignIn: true,
@@ -104,11 +124,18 @@ export async function getSessionUser(
 		const session = await auth.api.getSession({ headers: request.headers });
 		if (!session?.user) return null;
 
+		const rawUser = session.user as {
+			rol?: string | null;
+			role?: string | null;
+			banned?: boolean | null;
+		};
+		if (rawUser.banned === true) return null;
+
 		return {
 			user: {
 				id: session.user.id,
 				name: session.user.name,
-				role: (session.user as { role?: string }).role ?? "admin",
+				role: rawUser.rol ?? rawUser.role ?? "admin",
 			},
 		};
 	} catch {

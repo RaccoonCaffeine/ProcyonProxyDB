@@ -193,7 +193,7 @@ importers:
         version: 0.3.4(@trpc/server@11.18.0(typescript@5.9.3))(hono@4.12.27)
       '@procyon/contracts':
         specifier: github:RaccoonCaffeine/ProcyonShared#path:packages/contracts
-        version: https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/319f31632d709ab6a587078b5a4f937c7c94e11e#path:packages/contracts
+        version: https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/ca11db74a028080d84a33537c7d5794df192bbee#path:packages/contracts
       '@trpc/server':
         specifier: ^11.18.0
         version: 11.18.0(typescript@5.9.3)
@@ -782,8 +782,8 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@procyon/contracts@https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/319f31632d709ab6a587078b5a4f937c7c94e11e#path:packages/contracts':
-    resolution: {gitHosted: true, integrity: sha512-2TV6Fn/s/i+ZRMY/tKdtFHiF6HpZ8lQ/EFw0kdVSvmeN6CM1HdvuRheC3S6EmWBen6Qgd65Q3tRoeTVRrugQSQ==, path: packages/contracts, tarball: https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/319f31632d709ab6a587078b5a4f937c7c94e11e}
+  '@procyon/contracts@https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/ca11db74a028080d84a33537c7d5794df192bbee#path:packages/contracts':
+    resolution: {gitHosted: true, integrity: sha512-12aXY+A8m0ae4HbUjU3zvfOP3C6v3jfFaAQY95n8re95oE3gxZ0mLAVT6Gd3yjuSjXIZps8ON6sH0vaD2S89Ng==, path: packages/contracts, tarball: https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/ca11db74a028080d84a33537c7d5794df192bbee}
     version: 0.2.0
 
   '@react-email/render@1.1.2':
@@ -1627,7 +1627,7 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@procyon/contracts@https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/319f31632d709ab6a587078b5a4f937c7c94e11e#path:packages/contracts':
+  '@procyon/contracts@https://codeload.github.com/RaccoonCaffeine/ProcyonShared/tar.gz/ca11db74a028080d84a33537c7d5794df192bbee#path:packages/contracts':
     dependencies:
       zod: 4.4.3
 

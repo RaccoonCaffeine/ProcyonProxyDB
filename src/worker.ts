@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createPyonD1Client } from "./db/client.js";
-import { mediaAssets } from "./db/schema/d1.js";
+import { mediaAssets, user } from "./db/schema/d1.js";
 import { createPyonAuth, getSessionUser } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { logger, pyonRequestLogger } from "./middleware/logger.js";
@@ -58,6 +58,90 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 	const db = createPyonD1Client(c.env.DB);
 	const auth = createPyonAuth(c.env, db);
 	return auth.handler(c.req.raw);
+});
+
+// ── Profile Avatar Upload -> Cloudflare R2 (cualquier usuario autenticado) ──
+const AVATAR_MIME_EXT: Record<string, string> = {
+	"image/webp": "webp",
+	"image/png": "png",
+	"image/jpeg": "jpg",
+	"image/avif": "avif",
+};
+
+app.post("/api/profile/avatar", async (c) => {
+	const db = createPyonD1Client(c.env.DB);
+	const session = await getSessionUser(c.req.raw, c.env, db);
+	if (!session?.user || session.user.id === "internal") {
+		return c.json({ error: "No autorizado" }, 401);
+	}
+
+	try {
+		const formData = await c.req.formData();
+		const file = formData.get("file");
+		if (!(file instanceof File)) {
+			return c.json({ error: "No se envió una imagen válida" }, 400);
+		}
+		const ext = AVATAR_MIME_EXT[file.type];
+		if (!ext) {
+			return c.json(
+				{ error: "Formato no permitido. Usa WebP, PNG, JPG o AVIF" },
+				400,
+			);
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			return c.json({ error: "La foto de perfil no puede superar 2 MB" }, 413);
+		}
+
+		const safeUserId = session.user.id
+			.replace(/[^a-zA-Z0-9_-]/g, "")
+			.slice(0, 64);
+		const key = `avatars/${safeUserId}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
+		await c.env.MEDIA_BUCKET.put(key, file.stream(), {
+			httpMetadata: {
+				contentType: file.type,
+				cacheControl: "public, max-age=31536000, immutable",
+			},
+			customMetadata: {
+				userId: safeUserId,
+				kind: "avatar",
+			},
+		});
+
+		const mediaBaseUrl =
+			c.env.MEDIA_PUBLIC_URL || `${new URL(c.req.raw.url).origin}/media`;
+		const url = `${mediaBaseUrl.replace(/\/$/, "")}/${key}`;
+
+		const [prevUser] = await db
+			.select({ image: user.image })
+			.from(user)
+			.where(eq(user.id, session.user.id));
+
+		if (prevUser?.image?.includes("/avatars/")) {
+			const idx = prevUser.image.indexOf("/avatars/");
+			const oldKey = prevUser.image.slice(idx + 1);
+			if (oldKey && oldKey !== key && !oldKey.includes("..")) {
+				await c.env.MEDIA_BUCKET.delete(oldKey).catch(() => {});
+			}
+		}
+
+		await db
+			.update(user)
+			.set({ image: url, updatedAt: new Date() })
+			.where(eq(user.id, session.user.id));
+
+		await recordPyonAuditLog(db, {
+			user: session.user,
+			accion: "actualizar_avatar",
+			tablaAfectada: "user",
+			registroId: session.user.id,
+			detalles: { key, size: file.size },
+		});
+
+		return c.json({ url, key }, 200);
+	} catch (error) {
+		logger.error({ error }, "profile_avatar_upload_error");
+		return c.json({ error: "Error subiendo foto de perfil" }, 500);
+	}
 });
 
 // ── Media Upload -> Cloudflare R2 + índice D1 ───────────────────────────────

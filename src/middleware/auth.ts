@@ -80,6 +80,16 @@ export function createPyonAuth(env: Env, db: PyonD1Database) {
 					required: false,
 					input: false,
 				},
+				cargo: {
+					type: "string",
+					required: false,
+					input: false,
+				},
+				accountStatus: {
+					type: "string",
+					required: false,
+					input: false,
+				},
 			},
 		},
 		emailAndPassword: {
@@ -94,6 +104,8 @@ export function createPyonAuth(env: Env, db: PyonD1Database) {
 export interface PyonSessionUser {
 	id: string;
 	name: string;
+	email: string;
+	image: string | null;
 	role: string;
 	clienteId: string | null;
 }
@@ -120,6 +132,8 @@ export async function getSessionUser(
 			user: {
 				id: "internal",
 				name: "Dashboard Proxy",
+				email: "internal@procyondev.cl",
+				image: null,
 				role: "admin",
 				clienteId: null,
 			},
@@ -132,17 +146,24 @@ export async function getSessionUser(
 		if (!session?.user) return null;
 
 		const rawUser = session.user as {
+			email?: string | null;
+			image?: string | null;
 			rol?: string | null;
 			role?: string | null;
 			banned?: boolean | null;
 			clienteId?: string | null;
+			accountStatus?: string | null;
 		};
-		if (rawUser.banned === true) return null;
+		if (rawUser.banned === true || rawUser.accountStatus === "suspended") {
+			return null;
+		}
 
 		return {
 			user: {
 				id: session.user.id,
 				name: session.user.name,
+				email: rawUser.email ?? "",
+				image: rawUser.image ?? null,
 				role: rawUser.rol ?? rawUser.role ?? "admin",
 				clienteId: rawUser.clienteId ?? null,
 			},

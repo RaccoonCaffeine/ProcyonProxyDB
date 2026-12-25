@@ -18,6 +18,11 @@
       "bucket_name": "procyon-media"
     }
   ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
   "routes": [
     {
       "pattern": "api.procyondev.cl",
@@ -27,7 +32,10 @@
   "vars": {
     "CORS_ORIGIN": "https://panel.procyondev.cl,http://localhost:3002,http://127.0.0.1:3002",
     "BETTER_AUTH_URL": "https://api.procyondev.cl",
-    "MEDIA_PUBLIC_URL": "https://api.procyondev.cl/media"
+    "MEDIA_PUBLIC_URL": "https://api.procyondev.cl/media",
+    "EMAIL_FROM_ADDRESS": "no-reply@procyondev.cl",
+    "EMAIL_FROM_NAME": "ProcyonDev",
+    "DASHBOARD_URL": "https://panel.procyondev.cl"
   },
   "observability": {
     "enabled": true,

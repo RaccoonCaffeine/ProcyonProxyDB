@@ -2,6 +2,7 @@ import {
 	PyonGithubAccessLevelSchema,
 	PyonPermissionsOverridesSchema,
 	PyonRolePresetSchema,
+	PyonUserDeliveryModeSchema,
 	parsePyonPermissionsOverrides,
 	resolvePyonPermissions,
 } from "@procyon/contracts";
@@ -11,6 +12,10 @@ import { z } from "zod";
 import { clienteMiembros, clientes, user } from "../../db/schema/d1.js";
 import { createPyonAuth } from "../../middleware/auth.js";
 import { logger } from "../../middleware/logger.js";
+import {
+	createPyonUserInvitation,
+	generatePyonToken,
+} from "../../services/PyonInvitationService.js";
 import {
 	isPyonInternalAdmin,
 	recordPyonAuditLog,
@@ -133,6 +138,8 @@ export const teamRouter = router({
 				email: z.string().trim().email().max(200),
 				name: z.string().trim().min(1).max(120).optional(),
 				password: z.string().min(8).max(128).optional(),
+				deliveryMode: PyonUserDeliveryModeSchema.optional(),
+				sendEmail: z.boolean().optional().default(true),
 				presetRol: PyonRolePresetSchema.default("client_content_editor"),
 				overrides: PyonPermissionsOverridesSchema.optional(),
 				githubUsername: z.string().trim().max(100).optional().nullable(),
@@ -180,15 +187,22 @@ export const teamRouter = router({
 				.where(eq(user.email, normalizedEmail));
 			let targetUser = existingUsers[0] ?? null;
 			let temporaryPassword: string | null = null;
+			let createdWithActivation = false;
+			let invitation: Awaited<
+				ReturnType<typeof createPyonUserInvitation>
+			> | null = null;
 
 			if (!targetUser) {
 				const derivedName =
 					input.name?.trim() ||
 					normalizedEmail.split("@")[0]?.replace(/[._-]+/g, " ") ||
 					"Usuario Cliente";
-				const generatedPwd = !input.password;
-				const effectivePassword =
-					input.password ?? generateTemporaryPassword(16);
+				const useActivationLink =
+					input.deliveryMode === "activation_link" && !input.password;
+				const generatedPwd = !input.password && !useActivationLink;
+				const effectivePassword = useActivationLink
+					? `${generatePyonToken().slice(0, 14)}A1!`
+					: (input.password ?? generateTemporaryPassword(16));
 
 				try {
 					const auth = createPyonAuth(ctx.env, ctx.db);
@@ -227,12 +241,17 @@ export const teamRouter = router({
 					.set({
 						rol: "cliente",
 						clienteId: input.clienteId,
+						accountStatus: useActivationLink ? "pending_activation" : "active",
+						emailVerified: !useActivationLink,
 						updatedAt: new Date(),
 					})
 					.where(eq(user.id, targetUser.id));
 
 				if (generatedPwd) {
 					temporaryPassword = effectivePassword;
+				}
+				if (useActivationLink) {
+					createdWithActivation = true;
 				}
 			} else if (targetUser.rol === "cliente" && !targetUser.clienteId) {
 				await ctx.db
@@ -332,10 +351,26 @@ export const teamRouter = router({
 				.innerJoin(user, eq(clienteMiembros.userId, user.id))
 				.where(eq(clienteMiembros.id, membershipId));
 
+			if (createdWithActivation) {
+				invitation = await createPyonUserInvitation(ctx.db, ctx.env, {
+					actor: ctx.user,
+					userId: targetUser.id,
+					email: normalizedEmail,
+					recipientName: targetUser.name,
+					clienteId: input.clienteId,
+					presetRol: input.presetRol,
+					sendEmail: input.sendEmail,
+				});
+			}
+
 			return {
 				data: {
 					member: joined ? serializeMemberRow(joined) : null,
 					temporaryPassword,
+					activationUrl: invitation?.activationUrl ?? null,
+					emailSent: invitation?.emailSent ?? false,
+					emailProvider: invitation?.emailProvider ?? "none",
+					emailWarning: invitation?.emailWarning ?? null,
 				},
 			};
 		}),

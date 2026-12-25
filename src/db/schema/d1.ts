@@ -43,8 +43,55 @@ export const user = sqliteTable(
 		banned: integer("banned", { mode: "boolean" }),
 		banReason: text("banReason"),
 		banExpires: integer("banExpires", { mode: "timestamp_ms" }),
+		rut: text("rut"),
+		telefono: text("telefono"),
+		cargo: text("cargo"),
+		empresa: text("empresa"),
+		bio: text("bio"),
+		timezone: text("timezone").notNull().default("America/Santiago"),
+		locale: text("locale").notNull().default("es-CL"),
+		accountStatus: text("account_status", {
+			enum: ["active", "pending_activation", "suspended"],
+		})
+			.notNull()
+			.default("active"),
+		lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
+		notasInternas: text("notas_internas"),
+		preferenciasJson: text("preferencias_json").notNull().default("{}"),
 	},
 	(t) => [index("idx_user_cliente").on(t.clienteId)],
+);
+
+// ── Invitaciones y enlaces de activación (token SHA-256 de un solo uso) ─────
+export const userInvitations = sqliteTable(
+	"user_invitations",
+	{
+		id: uuidId(),
+		tokenHash: text("token_hash").notNull().unique(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		email: text("email").notNull(),
+		clienteId: text("cliente_id").references(() => clientes.id, {
+			onDelete: "set null",
+		}),
+		presetRol: text("preset_rol").notNull().default("client_content_editor"),
+		invitedBy: text("invited_by").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+		usedAt: integer("used_at", { mode: "timestamp_ms" }),
+		revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+		sentViaEmail: integer("sent_via_email", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		createdAt: nowMs("created_at"),
+	},
+	(t) => [
+		index("idx_user_invitations_user").on(t.userId),
+		index("idx_user_invitations_email").on(t.email),
+		uniqueIndex("idx_user_invitations_token_hash").on(t.tokenHash),
+	],
 );
 
 export const session = sqliteTable(
@@ -373,6 +420,9 @@ export const dailyAnalyticsSummary = sqliteTable("daily_analytics_summary", {
 });
 
 // ── Tipos inferidos ─────────────────────────────────────────────────────────
+export type UserRow = typeof user.$inferSelect;
+export type UserInvitation = typeof userInvitations.$inferSelect;
+export type NewUserInvitation = typeof userInvitations.$inferInsert;
 export type Perfil = typeof perfiles.$inferSelect;
 export type NuevoPerfil = typeof perfiles.$inferInsert;
 export type Cliente = typeof clientes.$inferSelect;

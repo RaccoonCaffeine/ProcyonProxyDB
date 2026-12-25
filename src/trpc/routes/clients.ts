@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { clientes } from "../../db/schema/central.js";
 import { logger } from "../../middleware/logger.js";
-import { protectedProcedure, router } from "../init.js";
+import {
+	adminProcedure,
+	assertPyonTenantAccess,
+	protectedProcedure,
+	router,
+} from "../init.js";
 
 const DEFAULT_D1_URL = "cloudflare-d1://procyon-cms-db";
 
@@ -21,6 +26,16 @@ const clienteSchema = z.object({
 export const clientsRouter = router({
 	listar: protectedProcedure.query(async ({ ctx }) => {
 		try {
+			if (ctx.user.role === "cliente") {
+				if (!ctx.user.clienteId) {
+					return { data: [] };
+				}
+				const lista = await ctx.db
+					.select()
+					.from(clientes)
+					.where(eq(clientes.id, ctx.user.clienteId));
+				return { data: lista };
+			}
 			const lista = await ctx.db.select().from(clientes);
 			return { data: lista };
 		} catch (error) {
@@ -35,6 +50,7 @@ export const clientsRouter = router({
 	obtener: protectedProcedure
 		.input(z.object({ id: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.id);
 			const cliente = await ctx.db
 				.select()
 				.from(clientes)
@@ -51,7 +67,7 @@ export const clientsRouter = router({
 			return { data: cliente };
 		}),
 
-	crear: protectedProcedure
+	crear: adminProcedure
 		.input(clienteSchema)
 		.mutation(async ({ ctx, input }) => {
 			try {
@@ -81,7 +97,7 @@ export const clientsRouter = router({
 			}
 		}),
 
-	actualizar: protectedProcedure
+	actualizar: adminProcedure
 		.input(
 			z.object({
 				id: z.string().uuid(),
@@ -106,7 +122,7 @@ export const clientsRouter = router({
 			return { data: actualizado };
 		}),
 
-	cambiarPlan: protectedProcedure
+	cambiarPlan: adminProcedure
 		.input(
 			z.object({
 				id: z.string().uuid(),
@@ -134,7 +150,7 @@ export const clientsRouter = router({
 			return { data: actualizado };
 		}),
 
-	cambiarEstado: protectedProcedure
+	cambiarEstado: adminProcedure
 		.input(
 			z.object({
 				id: z.string().uuid(),

@@ -75,6 +75,11 @@ export function createPyonAuth(env: Env, db: PyonD1Database) {
 					required: false,
 					input: false,
 				},
+				clienteId: {
+					type: "string",
+					required: false,
+					input: false,
+				},
 			},
 		},
 		emailAndPassword: {
@@ -90,6 +95,7 @@ export interface PyonSessionUser {
 	id: string;
 	name: string;
 	role: string;
+	clienteId: string | null;
 }
 
 /**
@@ -115,6 +121,7 @@ export async function getSessionUser(
 				id: "internal",
 				name: "Dashboard Proxy",
 				role: "admin",
+				clienteId: null,
 			},
 		};
 	}
@@ -128,6 +135,7 @@ export async function getSessionUser(
 			rol?: string | null;
 			role?: string | null;
 			banned?: boolean | null;
+			clienteId?: string | null;
 		};
 		if (rawUser.banned === true) return null;
 
@@ -136,6 +144,7 @@ export async function getSessionUser(
 				id: session.user.id,
 				name: session.user.name,
 				role: rawUser.rol ?? rawUser.role ?? "admin",
+				clienteId: rawUser.clienteId ?? null,
 			},
 		};
 	} catch {

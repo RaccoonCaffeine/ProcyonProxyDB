@@ -1,4 +1,9 @@
-export { protectedProcedure, publicProcedure, router } from "./init.js";
+export {
+	adminProcedure,
+	protectedProcedure,
+	publicProcedure,
+	router,
+} from "./init.js";
 
 // ── Router raiz que se exporta al server ──
 import { router as trpcRouter } from "./init.js";

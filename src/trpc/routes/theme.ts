@@ -4,7 +4,11 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { clientes } from "../../db/schema/central.js";
 import { logger } from "../../middleware/logger.js";
-import { protectedProcedure, router } from "../init.js";
+import {
+	assertPyonTenantAccess,
+	protectedProcedure,
+	router,
+} from "../init.js";
 
 const legacyThemeSchema = z.object({
 	colors: z.object({
@@ -56,6 +60,7 @@ export const themeRouter = router({
 	obtener: protectedProcedure
 		.input(z.object({ clienteId: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			const cliente = await ctx.db
 				.select({ theme: clientes.theme })
 				.from(clientes)
@@ -73,6 +78,7 @@ export const themeRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			const actualizado = await ctx.db
 				.update(clientes)
 				.set({ theme: input.theme })

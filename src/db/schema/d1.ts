@@ -22,24 +22,29 @@ const nowMs = (column: string) =>
 		.$defaultFn(() => new Date());
 
 // ── Better Auth ─────────────────────────────────────────────────────────────
-export const user = sqliteTable("user", {
-	id: text("id").primaryKey(),
-	name: text("name").notNull(),
-	email: text("email").notNull().unique(),
-	emailVerified: integer("emailVerified", { mode: "boolean" })
-		.notNull()
-		.default(false),
-	image: text("image"),
-	createdAt: nowMs("createdAt"),
-	updatedAt: nowMs("updatedAt"),
-	rol: text("rol", { enum: ["super_admin", "admin", "soporte"] })
-		.notNull()
-		.default("admin"),
-	role: text("role"),
-	banned: integer("banned", { mode: "boolean" }),
-	banReason: text("banReason"),
-	banExpires: integer("banExpires", { mode: "timestamp_ms" }),
-});
+export const user = sqliteTable(
+	"user",
+	{
+		id: text("id").primaryKey(),
+		name: text("name").notNull(),
+		email: text("email").notNull().unique(),
+		emailVerified: integer("emailVerified", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		image: text("image"),
+		createdAt: nowMs("createdAt"),
+		updatedAt: nowMs("updatedAt"),
+		rol: text("rol", { enum: ["super_admin", "admin", "soporte", "cliente"] })
+			.notNull()
+			.default("admin"),
+		role: text("role"),
+		clienteId: text("cliente_id"),
+		banned: integer("banned", { mode: "boolean" }),
+		banReason: text("banReason"),
+		banExpires: integer("banExpires", { mode: "timestamp_ms" }),
+	},
+	(t) => [index("idx_user_cliente").on(t.clienteId)],
+);
 
 export const session = sqliteTable(
 	"session",

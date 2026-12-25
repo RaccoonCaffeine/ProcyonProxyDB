@@ -72,6 +72,12 @@ app.post("/api/media/upload", async (c) => {
 		}
 
 		const clienteId = String(formData.get("clienteId") || "common");
+		if (
+			session.user.role === "cliente" &&
+			session.user.clienteId !== clienteId
+		) {
+			return c.json({ error: "No autorizado para este cliente" }, 403);
+		}
 		const tier = String(formData.get("tier") || "basic");
 		const aspect = String(formData.get("aspect") || "free");
 
@@ -154,6 +160,19 @@ app.delete("/api/media/*", async (c) => {
 
 	const key = c.req.path.replace(/^\/api\/media\//, "");
 	try {
+		if (session.user.role === "cliente") {
+			const [asset] = await db
+				.select({ clienteId: mediaAssets.clienteId })
+				.from(mediaAssets)
+				.where(eq(mediaAssets.r2Key, key));
+			if (
+				!asset ||
+				!session.user.clienteId ||
+				asset.clienteId !== session.user.clienteId
+			) {
+				return c.json({ error: "No autorizado para eliminar este archivo" }, 403);
+			}
+		}
 		const storage = new PyonR2MediaStorageAdapter(c.env.MEDIA_BUCKET, "");
 		await storage.delete(key);
 		await db.delete(mediaAssets).where(eq(mediaAssets.r2Key, key));

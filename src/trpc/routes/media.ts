@@ -3,7 +3,11 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { mediaAssets } from "../../db/schema/d1.js";
 import { logger } from "../../middleware/logger.js";
-import { protectedProcedure, router } from "../init.js";
+import {
+	assertPyonTenantAccess,
+	protectedProcedure,
+	router,
+} from "../init.js";
 
 export const mediaRouter = router({
 	listar: protectedProcedure
@@ -15,6 +19,7 @@ export const mediaRouter = router({
 			}),
 		)
 		.query(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			const rows = await ctx.db
 				.select()
 				.from(mediaAssets)
@@ -46,6 +51,7 @@ export const mediaRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			const [asset] = await ctx.db
 				.select()
 				.from(mediaAssets)

@@ -6,7 +6,11 @@ import { auditLogs, clientes } from "../../db/schema/central.js";
 import { componentesPagina, paginas } from "../../db/schema/satellite.js";
 import { logger } from "../../middleware/logger.js";
 import { pyonPublishService } from "../../services/PyonPublishService.js";
-import { protectedProcedure, router } from "../init.js";
+import {
+	assertPyonTenantAccess,
+	protectedProcedure,
+	router,
+} from "../init.js";
 
 const bloqueSchema = z.object({
 	orden: z.number().int().min(0),
@@ -57,6 +61,7 @@ export const pagesRouter = router({
 	listarPaginas: protectedProcedure
 		.input(z.object({ clienteId: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 			const lista = await ctx.db
 				.select()
@@ -76,6 +81,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const normalizedSlug = input.slug.startsWith("/")
@@ -117,6 +123,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const patch = {
@@ -160,6 +167,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			await ctx.db
@@ -199,6 +207,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			const cliente = await requireCliente(ctx.db, input.clienteId);
 
 			if (input.paginaId) {
@@ -252,6 +261,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.query(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const whereClause = input.paginaId
@@ -278,6 +288,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const [nuevo] = await ctx.db
@@ -305,6 +316,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const [actualizado] = await ctx.db
@@ -336,6 +348,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			const eliminado = await ctx.db
@@ -372,6 +385,7 @@ export const pagesRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			assertPyonTenantAccess(ctx.user, input.clienteId);
 			await requireCliente(ctx.db, input.clienteId);
 
 			await Promise.all(

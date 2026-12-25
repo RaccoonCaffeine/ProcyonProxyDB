@@ -59,5 +59,8 @@ pnpm build               # typecheck + wrangler deploy --dry-run
 pnpm deploy              # Desplegar Worker (auto-deploy activo desde main)
 ```
 
-## Derechos
-© ProcyonDev / RaccoonCaffeine — Repositorio público de la API del ecosistema Procyon.
+## Licencia y Derechos
+
+Copyright © 2026 ProcyonDev / RaccoonCaffeine — **Todos los derechos reservados.**
+
+Este código fuente es **propiedad intelectual exclusiva de RaccoonCaffeine (ProcyonDev)**. Su visibilidad pública en GitHub responde únicamente a fines técnicos de despliegue del ecosistema Procyon y **no** otorga licencia open-source ni autoriza su copia, modificación, distribución o uso comercial por terceros sin autorización expresa por escrito. Ver [LICENSE](./LICENSE).

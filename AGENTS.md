@@ -21,10 +21,13 @@
 - `src/db/client.ts` — `createPyonD1Client(d1)` por request (cero conexiones globales).
 - `src/services/PyonMediaStorage.ts` — Interfaz DIP `PyonMediaStorageAdapter` + `PyonR2MediaStorageAdapter`.
 - `src/services/PyonPublishService.ts` — Dispara Cloudflare Deploy Hooks al publicar un sitio.
-- `src/middleware/auth.ts` — `pyonTimingSafeEqual` (Web Crypto SHA-256) para `x-internal-trust` + factory `createPyonAuth`.
+- `src/middleware/auth.ts` — `pyonTimingSafeEqual` (Web Crypto SHA-256) para `x-internal-trust` + factory `createPyonAuth` con `additionalFields` (`rol`, `role`, `banned`, `clienteId`).
+- `src/trpc/` — `adminProcedure` + `assertPyonTenantAccess` para aislamiento multi-tenant por `cliente_id` (`rol: cliente`).
+- `migrations/` — `0001_initial_d1.sql` y `0002_user_cliente_role.sql`.
 - `src/middleware/logger.ts` — Logger JSON estructurado para Workers Logs & Traces.
 
 ## Reglas para Agentes
+- `ProcyonDashboard` autentica sus requests propagando **exclusivamente** la cookie de sesión Better Auth (no envía `x-internal-trust`).
 - Después de cambiar bindings o vars en `wrangler.jsonc`, ejecuta `pnpm cf-typegen` para regenerar `worker-configuration.d.ts`.
 - Cualquier cambio de esquema D1 debe incluir una nueva migración numerada en `migrations/` y probarse con `pnpm db:migrate:local` antes de `--remote`.
 - `drizzle-orm` en v1 usa `drizzle(d1)` sin `{ schema }`.

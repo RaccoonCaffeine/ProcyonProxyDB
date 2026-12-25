@@ -1,21 +1,29 @@
 # ProcyonProxyDB
 
-API backend compartida del ecosistema **Procyon**, ejecutada en **Cloudflare Workers** con **Hono + tRPC + Better Auth + Drizzle ORM (Cloudflare D1) + Cloudflare R2**.
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1%20%2B%20R2-f38020?style=flat-square&labelColor=09090b)](https://api.procyondev.cl/health)
+[![Hono](https://img.shields.io/badge/Hono-4-4f7cff?style=flat-square&labelColor=09090b)](https://hono.dev/)
+[![tRPC](https://img.shields.io/badge/tRPC-11-2dd4bf?style=flat-square&labelColor=09090b)](https://trpc.io/)
+[![Better Auth](https://img.shields.io/badge/Better%20Auth-1.6-4f7cff?style=flat-square&labelColor=09090b)](https://www.better-auth.com/)
 
-> **Documentación para agentes:** Ver [AGENTS.md](./AGENTS.md) y el [manual maestro de ProcyonShared](https://github.com/RaccoonCaffeine/ProcyonShared/blob/main/AGENTS.md).
+API backend multi-tenant del ecosistema **Procyon**, desplegada en **`https://api.procyondev.cl`** sobre **Cloudflare Workers** con **Hono 4 + tRPC 11 + Better Auth 1.6 + Drizzle ORM (D1) + R2**.
+
+> ⚠️ **Repositorio público.** Nunca commitees `.env`, `.dev.vars`, tokens ni credenciales.
+> **Para agentes IA:** lee [AGENTS.md](./AGENTS.md) y el [manual maestro de ProcyonShared](https://github.com/RaccoonCaffeine/ProcyonShared/blob/main/AGENTS.md).
+
+---
 
 ## Stack Tecnológico
 
 | Tecnología | Propósito |
 | :--- | :--- |
-| **Cloudflare Workers** | Runtime edge (`src/worker.ts`, logs y traces habilitados) |
-| **Cloudflare D1 (`procyon-cms-db`)** | Base de datos SQLite multi-tenant (`cliente_id`) |
-| **Cloudflare R2 (`procyon-media`)** | Almacenamiento de imágenes/videos + CDN `/media/*` con ETag e inmutable |
-| **Hono 4 + tRPC 11** | Enrutamiento HTTP y API type-safe |
-| **Better Auth 1.6 + Drizzle D1** | Autenticación y sesiones persistidas en D1 |
-| **`@procyon/contracts`** | Schemas Zod v4 compartidos desde GitHub |
+| **Cloudflare Workers** | Runtime edge (`src/worker.ts`, Logs y Traces habilitados) |
+| **Cloudflare D1 (`procyon-cms-db`)** | Base de datos SQLite multi-tenant aislada por `cliente_id` |
+| **Cloudflare R2 (`procyon-media`)** | Almacenamiento de imágenes/videos y CDN `/media/*` (`immutable`, `ETag`) |
+| **Hono 4 + tRPC 11** | API HTTP y routers type-safe con `adminProcedure` + `assertPyonTenantAccess` |
+| **Better Auth 1.6 + Drizzle D1** | Autenticación por cookies de sesión con `additionalFields` (`rol`, `role`, `banned`, `clienteId`) |
+| **`@procyon/contracts`** | Schemas Zod v4 compartidos desde GitHub (`ProcyonShared`) |
 
-## Rutas principales
+## Rutas Principales
 
 | Ruta | Método | Propósito |
 | :--- | :--- | :--- |
@@ -28,9 +36,16 @@ API backend compartida del ecosistema **Procyon**, ejecutada en **Cloudflare Wor
 | `/webhooks/mercadopago` | POST | Auditoría y procesamiento de webhooks Mercado Pago |
 | `/webhooks/resend` | POST | Webhooks de correo Resend |
 
-## Secretos (`.dev.vars` local / `wrangler secret put` en producción)
+## Migraciones D1 (`migrations/`)
 
-Ver [`.dev.vars.example`](./.dev.vars.example): `BETTER_AUTH_SECRET`, `INTERNAL_TRUST_SECRET`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`.
+- `0001_initial_d1.sql` — Schema inicial multi-tenant y tablas Better Auth.
+- `0002_user_cliente_role.sql` — Soporte RBAC multi-tenant (`rol: cliente`, `cliente_id`, `banned`).
+
+## Seguridad y Secretos
+
+- `ProcyonDashboard` propaga **exclusivamente** la cookie de sesión Better Auth (sin cabecera `x-internal-trust`).
+- `x-internal-trust` se mantiene protegido mediante comparación timing-safe SHA-256 (`pyonTimingSafeEqual`).
+- Configura `.dev.vars` localmente (ver [`.dev.vars.example`](./.dev.vars.example)) y usa `wrangler secret put` en producción.
 
 ## Comandos
 
@@ -41,8 +56,8 @@ pnpm db:migrate:local    # Aplicar migraciones D1 locales
 pnpm db:migrate:remote   # Aplicar migraciones D1 remotas
 pnpm dev                 # Worker local en http://localhost:3001
 pnpm build               # typecheck + wrangler deploy --dry-run
-pnpm deploy              # Desplegar Worker
+pnpm deploy              # Desplegar Worker (auto-deploy activo desde main)
 ```
 
-## Licencia
-Privado — Todos los derechos reservados (**ProcyonDev / RaccoonCaffeine**).
+## Derechos
+© ProcyonDev / RaccoonCaffeine — Repositorio público de la API del ecosistema Procyon.

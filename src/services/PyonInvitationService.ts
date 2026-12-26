@@ -15,12 +15,11 @@ const DEFAULT_EXPIRES_HOURS = 72;
 export function generatePyonToken(): string {
 	const bytes = new Uint8Array(32);
 	crypto.getRandomValues(bytes);
-	let binary = "";
-	for (const b of bytes) binary += String.fromCharCode(b);
-	return btoa(binary)
-		.replace(/\+/g, "-")
-		.replace(/\//g, "_")
-		.replace(/=+$/, "");
+	return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function sanitizePyonRawToken(rawToken: string): string {
+	return rawToken.replace(/[\s\u200B-\u200D\uFEFF]/g, "");
 }
 
 export async function hashPyonToken(rawToken: string): Promise<string> {
@@ -138,6 +137,7 @@ export async function createPyonUserInvitation(
 			presetRol,
 			emailSent,
 			emailProvider,
+			emailWarning: emailWarning ?? null,
 		},
 	});
 
@@ -155,7 +155,7 @@ export async function validatePyonInvitationToken(
 	db: PyonD1Database,
 	rawToken: string,
 ) {
-	const trimmed = rawToken.trim();
+	const trimmed = sanitizePyonRawToken(rawToken);
 	if (trimmed.length < 16) {
 		return { valid: false as const, reason: "Token inválido" };
 	}

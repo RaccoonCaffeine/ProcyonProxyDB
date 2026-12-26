@@ -56,6 +56,8 @@ function serializeMemberRow(row: {
 	name: string;
 	email: string;
 	userRol: string;
+	accountStatus: string;
+	emailVerified: boolean;
 	presetRol: string;
 	permisosJson: string;
 	activo: boolean;
@@ -81,6 +83,8 @@ function serializeMemberRow(row: {
 		name: row.name,
 		email: row.email,
 		userRol: row.userRol,
+		accountStatus: row.accountStatus,
+		emailVerified: row.emailVerified,
 		presetRol,
 		overrides,
 		permissions,
@@ -114,6 +118,8 @@ export const teamRouter = router({
 					name: user.name,
 					email: user.email,
 					userRol: user.rol,
+					accountStatus: user.accountStatus,
+					emailVerified: user.emailVerified,
 					presetRol: clienteMiembros.presetRol,
 					permisosJson: clienteMiembros.permisosJson,
 					activo: clienteMiembros.activo,
@@ -253,14 +259,23 @@ export const teamRouter = router({
 				if (useActivationLink) {
 					createdWithActivation = true;
 				}
-			} else if (targetUser.rol === "cliente" && !targetUser.clienteId) {
-				await ctx.db
-					.update(user)
-					.set({
-						clienteId: input.clienteId,
-						updatedAt: new Date(),
-					})
-					.where(eq(user.id, targetUser.id));
+			} else {
+				if (targetUser.rol === "cliente" && !targetUser.clienteId) {
+					await ctx.db
+						.update(user)
+						.set({
+							clienteId: input.clienteId,
+							updatedAt: new Date(),
+						})
+						.where(eq(user.id, targetUser.id));
+				}
+				if (
+					targetUser.accountStatus === "pending_activation" &&
+					input.deliveryMode === "activation_link" &&
+					!input.password
+				) {
+					createdWithActivation = true;
+				}
 			}
 
 			const now = new Date();
@@ -338,6 +353,8 @@ export const teamRouter = router({
 					name: user.name,
 					email: user.email,
 					userRol: user.rol,
+					accountStatus: user.accountStatus,
+					emailVerified: user.emailVerified,
 					presetRol: clienteMiembros.presetRol,
 					permisosJson: clienteMiembros.permisosJson,
 					activo: clienteMiembros.activo,
@@ -502,6 +519,8 @@ export const teamRouter = router({
 					name: user.name,
 					email: user.email,
 					userRol: user.rol,
+					accountStatus: user.accountStatus,
+					emailVerified: user.emailVerified,
 					presetRol: clienteMiembros.presetRol,
 					permisosJson: clienteMiembros.permisosJson,
 					activo: clienteMiembros.activo,
@@ -574,5 +593,52 @@ export const teamRouter = router({
 			});
 
 			return { success: true };
+		}),
+
+	reenviarActivacion: protectedProcedure
+		.input(
+			z.object({
+				clienteId: z.string().uuid(),
+				miembroId: z.string().uuid(),
+				sendEmail: z.boolean().optional().default(true),
+			}),
+		)
+		.mutation(async ({ ctx, input }) => {
+			await assertTeamManager(ctx, input.clienteId);
+
+			const [row] = await ctx.db
+				.select({
+					userId: clienteMiembros.userId,
+					presetRol: clienteMiembros.presetRol,
+					name: user.name,
+					email: user.email,
+				})
+				.from(clienteMiembros)
+				.innerJoin(user, eq(clienteMiembros.userId, user.id))
+				.where(
+					and(
+						eq(clienteMiembros.id, input.miembroId),
+						eq(clienteMiembros.clienteId, input.clienteId),
+					),
+				);
+
+			if (!row) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Miembro no encontrado para este cliente",
+				});
+			}
+
+			const invitation = await createPyonUserInvitation(ctx.db, ctx.env, {
+				actor: ctx.user,
+				userId: row.userId,
+				email: row.email,
+				recipientName: row.name,
+				clienteId: input.clienteId,
+				presetRol: row.presetRol,
+				sendEmail: input.sendEmail,
+			});
+
+			return { data: invitation };
 		}),
 });
